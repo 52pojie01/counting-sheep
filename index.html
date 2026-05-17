@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数羊 - 一个惊喜盒子</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  overflow: hidden;
+  cursor: pointer;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  user-select: none;
+}
+
+.stars {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: radial-gradient(2px 2px at 20px 30px, #eee, transparent),
+              radial-gradient(2px 2px at 40px 70px, #fff, transparent),
+              radial-gradient(1px 1px at 90px 40px, #ddd, transparent),
+              radial-gradient(1px 1px at 130px 80px, #fff, transparent),
+              radial-gradient(2px 2px at 160px 30px, #ddd, transparent);
+  background-repeat: repeat;
+  background-size: 200px 100px;
+  animation: twinkle 4s ease-in-out infinite alternate;
+  opacity: 0.5;
+}
+@keyframes twinkle { 0% { opacity: 0.3; } 100% { opacity: 0.7; } }
+
+.sheep {
+  position: absolute;
+  font-size: 48px;
+  animation: floatUp 3s ease-out forwards;
+  pointer-events: none;
+  z-index: 10;
+  filter: drop-shadow(0 0 10px rgba(255,255,255,0.3));
+}
+@keyframes floatUp {
+  0% { transform: translateY(0) scale(0) rotate(-20deg); opacity: 0; }
+  20% { transform: translateY(-20px) scale(1.2) rotate(10deg); opacity: 1; }
+  40% { transform: translateY(-40px) scale(1) rotate(-5deg); opacity: 1; }
+  100% { transform: translateY(-200px) scale(0.8) rotate(0deg); opacity: 0; }
+}
+
+.blessing {
+  position: absolute;
+  font-size: 20px;
+  color: #fff;
+  text-shadow: 0 0 20px rgba(255,200,100,0.8), 0 0 40px rgba(255,150,50,0.4);
+  animation: blessingPop 2.5s ease-out forwards;
+  pointer-events: none;
+  z-index: 20;
+  white-space: nowrap;
+  font-weight: bold;
+}
+@keyframes blessingPop {
+  0% { transform: translateY(0) scale(0); opacity: 0; }
+  15% { transform: translateY(-10px) scale(1.1); opacity: 1; }
+  30% { transform: translateY(-20px) scale(1); opacity: 1; }
+  100% { transform: translateY(-120px) scale(0.9); opacity: 0; }
+}
+
+.counter {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255,255,255,0.4);
+  font-size: 14px;
+  z-index: 100;
+  pointer-events: none;
+  transition: all 0.3s;
+}
+.counter.active { color: rgba(255,255,255,0.8); }
+
+.hint {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: rgba(255,255,255,0.15);
+  font-size: 28px;
+  z-index: 5;
+  pointer-events: none;
+  transition: opacity 0.5s;
+  text-align: center;
+  line-height: 1.8;
+}
+.hint.hidden { opacity: 0; }
+.hint span { font-size: 60px; display: block; margin-bottom: 10px; }
+
+.click-ring {
+  position: absolute;
+  width: 60px; height: 60px;
+  border: 2px solid rgba(255,255,255,0.6);
+  border-radius: 50%;
+  animation: ringExpand 0.6s ease-out forwards;
+  pointer-events: none;
+  z-index: 5;
+}
+@keyframes ringExpand {
+  0% { transform: translate(-50%,-50%) scale(0); opacity: 1; }
+  100% { transform: translate(-50%,-50%) scale(3); opacity: 0; }
+}
+
+.sparkle {
+  position: absolute;
+  font-size: 20px;
+  animation: sparkle 0.8s ease-out forwards;
+  pointer-events: none;
+  z-index: 15;
+}
+@keyframes sparkle {
+  0% { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="stars"></div>
+
+<div class="hint" id="hint">
+  <span>🐑</span>
+  点一下，数一只羊
+</div>
+
+<div class="counter" id="counter"></div>
+
+<script>
+const sheepEmojis = ['🐑','🐏','🐐','🦙','🐑','🐑','🐑','🐏'];
+const blessings = [
+  "今天也是元气满满的一天 ✨",
+  "好运正在路上 🍀",
+  "你的笑容比阳光还灿烂 ☀️",
+  "万事胜意，所求皆所愿 🌟",
+  "今晚会做个好梦 💫",
+  "被这个世界温柔以待 💖",
+  "所爱之人正在想你 🌙",
+  "所有美好正在发生 🌈",
+  "你值得一切美好 🎀",
+  "今天的小确幸在等你发现 🎁",
+  "烦恼清零，快乐加倍 🎉",
+  "愿你眼里有光，心中有爱 💫",
+  "好事正在排队来找你 🎊",
+  "今天的你比昨天更棒 ⭐",
+  "生活明朗，万物可爱 🌸",
+  "愿所有美好都如期而至 🦋",
+  "你的努力终将闪闪发光 💎",
+  "此刻有人在偷偷想你 💌",
+  "明天会更好，但今天已经很棒 🌻",
+  "宇宙都在帮你实现愿望 🌌",
+  "你是一颗小星星，别忘了发光 ⭐",
+  "今日份的好运已到账 📬",
+  "生活给你柠檬，就做柠檬水 🍋",
+  "别担心，船到桥头自然直 🚢",
+  "你比你想象的更强大 💪",
+];
+const sparkleChars = ['✨','⭐','💫','🌟','✦','★','❤','💛','💜'];
+
+let count = 0;
+let clickCount = 0;
+
+document.addEventListener('click', function(e) {
+  if (e.target.tagName === 'A') return;
+  count++;
+  clickCount++;
+
+  // Hide hint
+  if (count === 1) {
+    document.getElementById('hint').classList.add('hidden');
+  }
+
+  // Update counter
+  const counter = document.getElementById('counter');
+  counter.textContent = `已数 ${count} 只羊 🐑`;
+  counter.classList.add('active');
+  setTimeout(() => counter.classList.remove('active'), 1000);
+
+  // Click ring effect
+  const ring = document.createElement('div');
+  ring.className = 'click-ring';
+  ring.style.left = e.clientX + 'px';
+  ring.style.top = e.clientY + 'px';
+  document.body.appendChild(ring);
+  setTimeout(() => ring.remove(), 600);
+
+  // Sparkles
+  for (let i = 0; i < 6; i++) {
+    const sp = document.createElement('div');
+    sp.className = 'sparkle';
+    sp.textContent = sparkleChars[Math.floor(Math.random() * sparkleChars.length)];
+    sp.style.left = e.clientX + 'px';
+    sp.style.top = e.clientY + 'px';
+    const angle = (Math.PI * 2 / 6) * i + Math.random() * 0.5;
+    const dist = 40 + Math.random() * 60;
+    sp.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+    sp.style.setProperty('--dy', Math.sin(angle) * dist + 'px');
+    document.body.appendChild(sp);
+    setTimeout(() => sp.remove(), 800);
+  }
+
+  // Alternate: sheep / blessing
+  if (clickCount % 2 === 1) {
+    // Odd click: sheep
+    const sheep = document.createElement('div');
+    sheep.className = 'sheep';
+    sheep.textContent = sheepEmojis[Math.floor(Math.random() * sheepEmojis.length)];
+    sheep.style.left = (e.clientX - 24 + (Math.random() - 0.5) * 40) + 'px';
+    sheep.style.top = (e.clientY - 24) + 'px';
+    document.body.appendChild(sheep);
+    setTimeout(() => sheep.remove(), 3000);
+  } else {
+    // Even click: blessing
+    const blessing = document.createElement('div');
+    blessing.className = 'blessing';
+    blessing.textContent = blessings[Math.floor(Math.random() * blessings.length)];
+    blessing.style.left = (e.clientX - 100 + (Math.random() - 0.5) * 60) + 'px';
+    blessing.style.top = (e.clientY - 20) + 'px';
+    document.body.appendChild(blessing);
+    setTimeout(() => blessing.remove(), 2500);
+  }
+});
+
+// Random sheep walk across screen occasionally
+function randomSheep() {
+  const sheep = document.createElement('div');
+  sheep.style.cssText = `
+    position: absolute;
+    font-size: 36px;
+    bottom: 10px;
+    left: -50px;
+    animation: walkAcross ${8 + Math.random() * 10}s linear forwards;
+    pointer-events: none;
+    z-index: 8;
+    opacity: 0.4;
+  `;
+  sheep.textContent = '🐑';
+  document.body.appendChild(sheep);
+
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes walkAcross {
+      0% { transform: translateX(0) scaleX(1); }
+      49% { transform: translateX(calc(100vw + 50px)) scaleX(1); }
+      50% { transform: translateX(calc(100vw + 50px)) scaleX(-1); }
+      100% { transform: translateX(0) scaleX(-1); opacity: 0; }
+    }
+  `;
+  document.head.appendChild(style);
+  setTimeout(() => { sheep.remove(); style.remove(); }, 20000);
+}
+setInterval(randomSheep, 15000 + Math.random() * 10000);
+setTimeout(randomSheep, 3000);
+</script>
+</body>
+</html>
